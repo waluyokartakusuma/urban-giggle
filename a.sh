@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
-PW='Rilando331az@'
-USER_PROTON='va1452'
+set -euo pipefail
 
-mkdir -p free-configs
+USERNAME="va1452"
+PASSWORD="Rilando331az@"
+OUT_DIR="free-configs"
+ZIP_FILE="free-configs.zip"
 
-protonvpn-wg-confgen --username "$USER_PROTON" --password "$PW" \
+mkdir -p "$OUT_DIR"
+
+# Ambil daftar server gratis
+./protonvpn --username "$USERNAME" --password "$PASSWORD" \
   --list-servers --free-only --json > free-servers.json
 
+# Unduh config untuk setiap server
 jq -r '.[].name' free-servers.json | while read -r server; do
-  protonvpn-wg-confgen --username "$USER_PROTON" --password "$PW" \
-    --server "$server" --no-save \
-    --output "free-configs/${server//#/_}.conf"
+  safe_name="${server//#/_}"
+  echo "Mengunduh: $server -> $OUT_DIR/$safe_name.conf"
+  ./protonvpn --username "$USERNAME" --password "$PASSWORD" \
+    --server "$server" --no-save --output "$OUT_DIR/$safe_name.conf"
 done
+
+# Buat zip
+rm -f "$ZIP_FILE"
+zip -r "$ZIP_FILE" "$OUT_DIR"
+echo "Selesai. File zip: $ZIP_FILE"
